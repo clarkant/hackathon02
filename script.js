@@ -48,7 +48,7 @@ class SudokuSolver {
         document.getElementById('undo-btn').addEventListener('click', () => this.undo());
         document.getElementById('redo-btn').addEventListener('click', () => this.redo());
         document.getElementById('clear-btn').addEventListener('click', () => this.clear());
-        document.getElementById('example-btn').addEventListener('click', () => this.loadExample());
+        document.getElementById('puzzle-btn').addEventListener('click', () => this.loadPuzzleFromWeb());
 
         // Global keyboard events
         document.addEventListener('keydown', (e) => this.handleGlobalKeydown(e));
@@ -312,9 +312,136 @@ class SudokuSolver {
         this.clearMessage();
     }
 
-    loadExample() {
-        // Load a sample Sudoku puzzle
-        const examplePuzzle = [
+    async loadPuzzleFromWeb() {
+        this.showMessage('Loading puzzle from web...', 'info');
+        
+        try {
+            // Try to fetch from a free Sudoku API
+            const puzzle = await this.fetchSudokuPuzzle();
+            
+            if (puzzle) {
+                this.grid = puzzle.map(row => [...row]);
+                this.initialGrid = puzzle.map(row => [...row]);
+                
+                this.cells.forEach((cell, index) => {
+                    const row = Math.floor(index / 9);
+                    const col = index % 9;
+                    const value = puzzle[row][col];
+                    
+                    if (value === 0) {
+                        cell.textContent = '';
+                        cell.classList.remove('initial', 'solved', 'error', 'violation');
+                    } else {
+                        cell.textContent = value;
+                        cell.classList.add('initial');
+                        cell.classList.remove('solved', 'error', 'violation');
+                    }
+                });
+                
+                this.checkForViolations();
+                this.clearHistory();
+                this.showMessage('Puzzle loaded successfully!', 'success');
+            } else {
+                // Fallback to a predefined puzzle if API fails
+                this.loadFallbackPuzzle();
+                this.showMessage('Loaded fallback puzzle', 'info');
+            }
+        } catch (error) {
+            console.error('Error loading puzzle:', error);
+            this.loadFallbackPuzzle();
+            this.showMessage('Loaded fallback puzzle due to network error', 'info');
+        }
+    }
+
+    async fetchSudokuPuzzle() {
+        try {
+            // Try multiple free Sudoku APIs
+            const apis = [
+                'https://sugoku.herokuapp.com/board?difficulty=random',
+                'https://sudoku-api.vercel.app/api/dosuku',
+                'https://sudoku-generator1.p.rapidapi.com/sudoku/generate'
+            ];
+            
+            for (const api of apis) {
+                try {
+                    const response = await fetch(api, {
+                        method: 'GET',
+                        headers: {
+                            'Accept': 'application/json',
+                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        return this.parseSudokuData(data, api);
+                    }
+                } catch (error) {
+                    console.log(`API ${api} failed:`, error);
+                    continue;
+                }
+            }
+            
+            return null;
+        } catch (error) {
+            console.error('All APIs failed:', error);
+            return null;
+        }
+    }
+
+    parseSudokuData(data, apiUrl) {
+        try {
+            let puzzle = null;
+            
+            if (apiUrl.includes('sugoku.herokuapp.com')) {
+                // Sugoku API format
+                puzzle = data.board;
+            } else if (apiUrl.includes('sudoku-api.vercel.app')) {
+                // DoSudoku API format
+                puzzle = data.newboard.grids[0].value;
+            } else if (apiUrl.includes('sudoku-generator1.p.rapidapi.com')) {
+                // RapidAPI Sudoku Generator format
+                puzzle = data.solution.map(row => 
+                    row.map(cell => cell === null ? 0 : cell)
+                );
+            }
+            
+            // Validate the puzzle
+            if (puzzle && this.isValidPuzzleFormat(puzzle)) {
+                return puzzle;
+            }
+            
+            return null;
+        } catch (error) {
+            console.error('Error parsing puzzle data:', error);
+            return null;
+        }
+    }
+
+    isValidPuzzleFormat(puzzle) {
+        if (!Array.isArray(puzzle) || puzzle.length !== 9) {
+            return false;
+        }
+        
+        for (let row = 0; row < 9; row++) {
+            if (!Array.isArray(puzzle[row]) || puzzle[row].length !== 9) {
+                return false;
+            }
+            
+            for (let col = 0; col < 9; col++) {
+                const value = puzzle[row][col];
+                if (typeof value !== 'number' || value < 0 || value > 9) {
+                    return false;
+                }
+            }
+        }
+        
+        return true;
+    }
+
+    loadFallbackPuzzle() {
+        // Fallback puzzle if all APIs fail
+        const fallbackPuzzle = [
             [5, 3, 0, 0, 7, 0, 0, 0, 0],
             [6, 0, 0, 1, 9, 5, 0, 0, 0],
             [0, 9, 8, 0, 0, 0, 0, 6, 0],
@@ -326,13 +453,13 @@ class SudokuSolver {
             [0, 0, 0, 0, 8, 0, 0, 7, 9]
         ];
         
-        this.grid = examplePuzzle.map(row => [...row]);
-        this.initialGrid = examplePuzzle.map(row => [...row]);
+        this.grid = fallbackPuzzle.map(row => [...row]);
+        this.initialGrid = fallbackPuzzle.map(row => [...row]);
         
         this.cells.forEach((cell, index) => {
             const row = Math.floor(index / 9);
             const col = index % 9;
-            const value = examplePuzzle[row][col];
+            const value = fallbackPuzzle[row][col];
             
             if (value === 0) {
                 cell.textContent = '';
@@ -346,7 +473,6 @@ class SudokuSolver {
         
         this.checkForViolations();
         this.clearHistory();
-        this.clearMessage();
     }
 
     showMessage(text, type) {

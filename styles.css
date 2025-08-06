@@ -204,12 +204,12 @@ h1 {
     transform: translateY(-2px);
 }
 
-.example-btn {
+.puzzle-btn {
     background: #17a2b8;
     color: white;
 }
 
-.example-btn:hover {
+.puzzle-btn:hover {
     background: #138496;
     transform: translateY(-2px);
 }

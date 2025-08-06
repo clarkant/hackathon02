@@ -3,6 +3,7 @@ class SudokuSolver {
         this.grid = Array(9).fill().map(() => Array(9).fill(0));
         this.initialGrid = Array(9).fill().map(() => Array(9).fill(0));
         this.cells = [];
+        this.counterCells = [];
         this.currentCell = null;
         this.isSolving = false;
         this.history = [];
@@ -10,6 +11,7 @@ class SudokuSolver {
         this.redoHistory = [];
         
         this.initializeGrid();
+        this.initializeCounter();
         this.setupEventListeners();
     }
 
@@ -34,6 +36,33 @@ class SudokuSolver {
         // Initialize undo and redo button states
         this.updateUndoButton();
         this.updateRedoButton();
+    }
+
+    initializeCounter() {
+        const counterContainer = document.getElementById('digit-counter');
+        counterContainer.innerHTML = '';
+
+        for (let digit = 1; digit <= 9; digit++) {
+            const counterCell = document.createElement('div');
+            counterCell.className = 'counter-cell';
+            counterCell.dataset.digit = digit;
+            
+            const numberSpan = document.createElement('span');
+            numberSpan.className = 'counter-number';
+            numberSpan.textContent = digit;
+            
+            const countSpan = document.createElement('span');
+            countSpan.className = 'counter-count';
+            countSpan.textContent = '0';
+            
+            counterCell.appendChild(numberSpan);
+            counterCell.appendChild(countSpan);
+            
+            this.counterCells.push(counterCell);
+            counterContainer.appendChild(counterCell);
+        }
+        
+        this.updateCounter();
     }
 
     setupEventListeners() {
@@ -153,6 +182,7 @@ class SudokuSolver {
         
         // Check for violations after setting the value
         this.checkForViolations();
+        this.updateCounter();
         this.clearMessage();
         this.updateUndoButton();
         this.updateRedoButton();
@@ -297,6 +327,7 @@ class SudokuSolver {
                 }
             }
         }
+        this.updateCounter();
     }
 
     clear() {
@@ -308,6 +339,7 @@ class SudokuSolver {
             cell.classList.remove('initial', 'solved', 'error', 'violation');
         });
         
+        this.updateCounter();
         this.clearHistory();
         this.clearMessage();
     }
@@ -339,6 +371,7 @@ class SudokuSolver {
                 });
                 
                 this.checkForViolations();
+                this.updateCounter();
                 this.clearHistory();
                 this.showMessage('Puzzle loaded successfully!', 'success');
             } else {
@@ -472,6 +505,7 @@ class SudokuSolver {
         });
         
         this.checkForViolations();
+        this.updateCounter();
         this.clearHistory();
     }
 
@@ -575,6 +609,7 @@ class SudokuSolver {
         
         // Check for violations after undo
         this.checkForViolations();
+        this.updateCounter();
         this.updateUndoButton();
         this.updateRedoButton();
     }
@@ -622,6 +657,7 @@ class SudokuSolver {
 
         // Check for violations after redo
         this.checkForViolations();
+        this.updateCounter();
         this.updateUndoButton();
         this.updateRedoButton();
     }
@@ -646,6 +682,36 @@ class SudokuSolver {
         this.redoHistory = [];
         this.updateUndoButton();
         this.updateRedoButton();
+    }
+
+    updateCounter() {
+        // Count occurrences of each digit in the grid
+        const counts = Array(10).fill(0); // Index 0-9, but we only use 1-9
+        
+        for (let row = 0; row < 9; row++) {
+            for (let col = 0; col < 9; col++) {
+                const value = this.grid[row][col];
+                if (value >= 1 && value <= 9) {
+                    counts[value]++;
+                }
+            }
+        }
+        
+        // Update counter cells
+        this.counterCells.forEach((counterCell, index) => {
+            const digit = index + 1;
+            const count = counts[digit];
+            const countSpan = counterCell.querySelector('.counter-count');
+            
+            countSpan.textContent = count;
+            
+            // Change background to light blue when count reaches 9
+            if (count === 9) {
+                counterCell.classList.add('complete');
+            } else {
+                counterCell.classList.remove('complete');
+            }
+        });
     }
 
     clearMessage() {

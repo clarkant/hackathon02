@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sudoku Solver</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Sudoku Solver</h1>
+        <p class="instructions">Enter your Sudoku puzzle and click "Solve" to find the solution!</p>
+        
+        <div class="sudoku-container">
+            <div id="sudoku-grid" class="sudoku-grid"></div>
+            
+            <div class="controls">
+                <button id="solve-btn" class="btn solve-btn">Solve</button>
+                <button id="undo-btn" class="btn undo-btn">Undo</button>
+                <button id="redo-btn" class="btn redo-btn">Redo</button>
+                <button id="clear-btn" class="btn clear-btn">Clear</button>
+                <button id="example-btn" class="btn example-btn">Load Example</button>
+            </div>
+            
+            <div id="message" class="message"></div>
+        </div>
+        
+        <div class="info">
+            <h3>How to use:</h3>
+            <ul>
+                <li>Click on any cell to enter a number (1-9)</li>
+                <li>Use backspace or delete to clear a cell</li>
+                <li>Press "z" or click "Undo" to undo the last entry</li>
+                <li>Press "Shift+z" to redo an undone action</li>
+                <li>Click "Solve" to find the solution</li>
+                <li>Click "Clear" to reset the grid</li>
+                <li>Click "Load Example" to try a sample puzzle</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script src="script.js"></script>
+</body>
+</html> 
